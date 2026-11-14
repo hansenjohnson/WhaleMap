@@ -1371,6 +1371,61 @@ function(input, output, session){
                               align = 'l',
                               width = '100%')
   
+  # bookmarking -------------------------------------------------------------
+  
+  # only these inputs are saved in the bookmark URL. Everything else (the
+  # Go! button, the password - which must never end up in a URL - and
+  # internal inputs such as map_bounds/map_center and plotly events) is
+  # excluded.
+  bookmark_inputs <- c(
+    # data selection
+    'dateType', 'date', 'years', 'platform', 'name', 'species', 'dsource',
+    'tracks', 'possible', 'detected',
+    # colors
+    'colorby_obs', 'pal_obs', 'colorby_trk', 'pal_trk',
+    # layers
+    'basemap', 'graticules', 'latest', 'tss', 'legend',
+    'critical_habitat_zone', 'dfo_zone', 'dfo_lines', 'tc_zone', 'tc_ra',
+    'us_lobster', 'alwtrp', 'sma', 'dma', 'spd', 'virginia_rfi', 'wind_lease',
+    # plot
+    'plotInBounds'
+  )
+  
+  observe({
+    setBookmarkExclude(setdiff(names(input), bookmark_inputs))
+  })
+  
+  # also save the current map view (center/zoom)
+  onBookmark(function(state){
+    if(!is.null(input$map_center) & !is.null(input$map_zoom)){
+      state$values$map_lng  <- input$map_center$lng
+      state$values$map_lat  <- input$map_center$lat
+      state$values$map_zoom <- input$map_zoom
+    }
+  })
+  
+  # after a bookmark is restored: put the map back where it was and click
+  # "Go!" (once the date inputs - which are built by renderUI - exist) so the
+  # restored filters are applied. Go! itself can't be bookmarked.
+  restored <- reactiveVal(FALSE)
+  
+  onRestored(function(state){
+    if(!is.null(state$values$map_zoom)){
+      leafletProxy('map') %>%
+        setView(lng = state$values$map_lng, 
+                lat = state$values$map_lat, 
+                zoom = state$values$map_zoom)
+    }
+    restored(TRUE)
+  })
+  
+  observe({
+    req(isTRUE(restored()), input$date)
+    if(input$dateType == 'multiyear') req(input$years)
+    restored(FALSE)
+    session$sendCustomMessage('clickGo', TRUE)
+  })
+  
   # session -----------------------------------------------------------------
   
   # Set this to "force" instead of TRUE for testing locally (without Shiny Server)

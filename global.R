@@ -18,6 +18,11 @@ suppressPackageStartupMessages(library(sf))
 suppressPackageStartupMessages(library(fst))
 source('R/functions.R')
 
+# bookmarking: encode the selected inputs in the URL (?_inputs_&...) so a
+# particular filter/layer state can be shared or bookmarked. The server side
+# (see "bookmarking" in server.R) whitelists which inputs are included.
+enableBookmarking(store = "url")
+
 # definitions -------------------------------------------------------------
 
 # basemap choices

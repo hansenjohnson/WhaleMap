@@ -66,6 +66,14 @@ $(document).on("shiny:busy", function(event) {
 $(document).on("shiny:idle", function(event) {
   $("#go").removeClass("btn-busy");
 });
+
+// after a bookmarked state has been restored, the server asks us to click
+// "Go!" so the restored filters are actually applied to the map
+$(document).on("shiny:connected", function(event) {
+  Shiny.addCustomMessageHandler("clickGo", function(message) {
+    $("#go").click();
+  });
+});
 '
 
 csscode <- '
@@ -191,7 +199,13 @@ body <- dashboardBody(
                              passwordInput("password", 'Show unverified data:', value = "",
                                            placeholder = 'Enter password'),
                              `data-proxy-click` = "go"
-                           )
+                           ),
+                           
+                           hr(),
+                           
+                           # get a link that restores the current filter/layer settings
+                           bookmarkButton(label = 'Get link to this view', 
+                                          icon = icon('link'))
                            
                   ),
                   
@@ -381,8 +395,11 @@ body <- dashboardBody(
 
 # construct ui ----------------------------------------------------------
 
-dashboardPage(
-  header,
-  dashboardSidebar(disable = TRUE),
-  body
-)
+# bookmarking requires ui to be a function of the request
+function(request){
+  dashboardPage(
+    header,
+    dashboardSidebar(disable = TRUE),
+    body
+  )
+}
