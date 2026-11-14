@@ -18,11 +18,6 @@ suppressPackageStartupMessages(library(sf))
 suppressPackageStartupMessages(library(fst))
 source('R/functions.R')
 
-# bookmarking: encode the selected inputs in the URL (?_inputs_&...) so a
-# particular filter/layer state can be shared or bookmarked. The server side
-# (see "bookmarking" in server.R) whitelists which inputs are included.
-enableBookmarking(store = "url")
-
 # definitions -------------------------------------------------------------
 
 # basemap choices
@@ -116,41 +111,6 @@ graticule_ints = list(
 
 # hidden platforms
 hidden_platforms = c('cp_king_air', 'jasco_test', 'jasco-unmanned-sp48')
-
-# data attribution --------------------------------------------------------
-
-# Adds a permanent data attribution line directly above the map tile
-# attribution (bottom right), styled the same way. The access date is the
-# viewer's local date. This is added in JavaScript via htmlwidgets::onRender()
-# rather than leaflet's addControl(), because the legend observer calls
-# clearControls(), which would otherwise remove it each time legends redraw.
-wm_data_attribution_js = "
-function(el, x) {
-  var d = new Date();
-  var pad = function(n) { return (n < 10 ? '0' : '') + n; };
-  var accessed = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-
-  var WMDataAttribution = L.Control.extend({
-    options: { position: 'bottomright' },
-    onAdd: function(map) {
-      // reuse Leaflet's attribution class so it matches the tile credits
-      var div = L.DomUtil.create('div', 'leaflet-control-attribution wm-data-attr');
-      div.innerHTML =
-        '<a href=\"https://whalemap.org\" target=\"_blank\" rel=\"noopener\">WhaleMap</a>' +
-        ' | Use of data requires permission from ' +
-        '<a href=\"https://narwc.org\" target=\"_blank\" rel=\"noopener\">NARWC</a>' +
-        ' | Accessed ' + accessed;
-      L.DomEvent.disableClickPropagation(div);
-      return div;
-    }
-  });
-
-  // Bottom-corner controls stack upward in the order they are added. The tile
-  // attribution is created with the map, so this sits directly above it (and
-  // below any legends).
-  new WMDataAttribution().addTo(this);
-}
-"
 
 # load static data ---------------------------------------------------------
 
