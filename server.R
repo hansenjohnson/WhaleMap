@@ -383,7 +383,10 @@ function(input, output, session){
         secondaryAreaUnit="acres", 
         activeColor = "#006622",
         completedColor = "#004d1a",
-        position = 'bottomleft')
+        position = 'bottomleft') %>%
+    
+    # permanent data attribution above the tile attribution (see global.R)
+    htmlwidgets::onRender(wm_data_attribution_js)
     
   })
   
