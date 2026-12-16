@@ -12,12 +12,17 @@ eff_file = 'data/interim/azura_live_eff.rds'
 
 # setup -------------------------------------------------------------------
 
+suppressPackageStartupMessages(library(readxl))
 source('R/functions.R')
+
+# read in spp and obs keys
+levs = c('FIWH', 'RIWH', 'SEWH', 'HUWH', 'BLWH')
+labs = c('fin','right','sei','humpback','blue')
 
 # process -----------------------------------------------------------------
 
 # list database files
-flist = list.files(path = ddir, pattern = '*.mdb', full.names = T, recursive = T)
+flist = list.files(path = ddir, pattern = '*.xls', full.names = T, recursive = T)
 
 # list fnames for comparison
 fnames = tolower(basename(flist))
@@ -29,55 +34,24 @@ for(ii in seq_along(OBS)){
   ifile = flist[[ii]]
   iname = fnames[[ii]]
   
-  # add logic to skip raw files if edited files exist
-  if(!grepl('edited', iname)){
-    nname = gsub(pattern = 'raw', replacement = 'edited', x = iname)
-    if(nname %in% fnames){
-      inname = which(fnames == nname)
-      message('Skipping raw data file: `', iname, '` because edited data exist here: `', fnames[inname], '`')
-      OBS[[ii]] = data.frame()
-      next
-    }
-  }
-  
   # extract sightings and species codes
-  obs = read_MDB(ifile, table_name = "Sightings")
+  obs = read_excel(ifile)
   
   if(nrow(obs)>0){
     
-    # check species codes
-    # codes = as_tibble(tmp$MammalCodes)
-    # 2 = right, 4 = blue, 5 = fin, 6 = sei, 9 = humpback,
-    
     # isolate time strings
-    tmp_time = substr(as.character(obs$EntryTime), 10, 18)
-    tmp_date = substr(as.character(obs$Date), 0, 8)
-    
-    # fix formats
-    if('InitLatitude' %in% colnames(obs)){
-      obs$EntryLatitude = ifelse(!is.na(obs$ActualLat), obs$ActualLat, obs$InitLatitude)
-      obs$EntryLongitude = ifelse(!is.na(obs$ActualLong), obs$ActualLong, obs$InitLongitude)
-      levs = c('FIWH', 'RIWH', 'SEWH', 'HUWH', 'BLWH')
-      labs = c('fin','right','sei','humpback','blue')
-    } else if('InitLat' %in% colnames(obs)){
-      obs$EntryLatitude = ifelse(!is.na(obs$ActualLat), obs$ActualLat, obs$InitLat)
-      obs$EntryLongitude = ifelse(!is.na(obs$ActualLong), obs$ActualLong, obs$InitLong)
-      levs = c('FIWH', 'RIWH', 'SEWH', 'HUWH', 'BLWH')
-      labs = c('fin','right','sei','humpback','blue')
-    } else {
-      levs = c('2','4','5','6','9')
-      labs = c('right','blue','fin','sei','humpback')
-    }
+    tmp_time = substr(as.character(obs$Time), 11, 19)
+    tmp_date = substr(as.character(obs$Date), 0, 10)
     
     # format
     obs = obs %>%
       transmute(
-        time = with_tz(as.POSIXct(paste0(tmp_date, ' ', tmp_time), format = '%m/%d/%y %H:%M:%S', tz = 'America/New_York'), tz = 'UTC'),
-        date = as.Date(time),
+        time = with_tz(as.POSIXct(paste0(Time), format = '%m/%d/%y %H:%M:%S', tz = 'America/New_York'), tz = 'UTC'),
+        date = as.Date(Date),
         year = year(date),
         yday = yday(date),
-        lat = EntryLatitude,
-        lon = EntryLongitude,
+        lat = Latitude,
+        lon = Longitude,
         species = SpeciesCode,
         score = 'definite visual',
         number = GroupSize,
@@ -87,6 +61,7 @@ for(ii in seq_along(OBS)){
         id = paste0(date, '_', platform, '_', name),
         source = 'WhaleMap'
       ) %>%
+      filter(!is.na(species)) %>% 
       config_observations()
     
     # convert species codes
@@ -101,17 +76,17 @@ for(ii in seq_along(OBS)){
   OBS[[ii]] = obs
   
   # extract tracks
-  eff = read_MDB(ifile, table_name = "SurveyTrack")
+  eff = read_excel(ifile)
   
   # isolate time strings
-  tmp_time = substr(as.character(eff$Time), 10, 18)
-  tmp_date = substr(as.character(eff$Date), 0, 8)
+  tmp_time = substr(as.character(eff$Time), 11, 19)
+  tmp_date = substr(as.character(eff$Date), 0, 10)
   
   # format
   eff = eff %>%
     transmute(
-      time = with_tz(as.POSIXct(paste0(tmp_date, ' ', tmp_time), format = '%m/%d/%y %H:%M:%S', tz = 'America/New_York'), tz = 'UTC'),
-      date = as.Date(time),
+      time = with_tz(as.POSIXct(paste0(Time), format = '%m/%d/%y %H:%M:%S', tz = 'America/New_York'), tz = 'UTC'),
+      date = as.Date(Date),
       year = year(date),
       yday = yday(date),
       lat = Latitude,
