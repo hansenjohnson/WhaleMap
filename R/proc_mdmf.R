@@ -44,8 +44,8 @@ sig = obs %>%
     score = 'sighted',
     number = NUMANIMAL,
     calves = NUMCALF,
-    platform = platform,
-    name = 'MDMF',
+    platform = VESSEL,
+    name = DDSOURCE,
     id = paste0(date, '_', platform, '_', name),
     source = 'WhaleMap'
   )
