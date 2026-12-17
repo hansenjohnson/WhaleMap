@@ -44,7 +44,7 @@ sig = obs %>%
     score = 'sighted',
     number = NUMANIMAL,
     calves = NUMCALF,
-    platform = VESSEL,
+    platform = "vessel",
     name = DDSOURCE,
     id = paste0(date, '_', platform, '_', name),
     source = 'WhaleMap'
@@ -79,7 +79,7 @@ trk = eff %>%
     speed = NA,
     altitude = NA,
     platform = 'vessel',
-    name = 'MDMF',
+    name = DDSOURCE,
     id = paste0(date, '_', platform, '_', name),
     source = 'WhaleMap'
   )
