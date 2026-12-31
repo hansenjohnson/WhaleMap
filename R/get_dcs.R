@@ -149,11 +149,11 @@ in_live = basename(list.dirs(paste0(dcs_data_dir, 'live'),recursive = F))
 # deployments in live list
 ls_live = dl$id[dl$status == 'live' & dl$display]
 
-# deployments to archive based on 
-la2 = which(!in_live %in% ls_live)
+# deployments to archive based on presence in live folder but not in live list
+la2 = which(dl$id %in% in_live & !dl$id %in% ls_live)
 
 # deployments to archive
-to_archive = c(la1,la2)
+to_archive = union(la1,la2)
 
 if(length(to_archive) > 0){
   message('Archiving deployments:\n', paste(dl$id[to_archive], collapse = '\n'))
